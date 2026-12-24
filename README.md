@@ -3,6 +3,14 @@
 [![Docker Image Version](https://img.shields.io/docker/v/onlyoffice/communityserver?sort=semver&logo=docker)](https://hub.docker.com/r/onlyoffice/communityserver/tags)
 [![GitHub Stars](https://img.shields.io/github/stars/ONLYOFFICE/OneClickInstall-Workspace?style=flat&logo=github)](https://github.com/ONLYOFFICE/OneClickInstall-Workspace/stargazers)
 
+> **Overlay-форк.** Поверх официального установщика добавлены мобильная
+> адаптация и исправления XSLT/unload/short-link. Установка: базовый
+> Workspace, установленный нативно пакетами (`N` в установщике), затем
+> `sudo bash install-overlay.sh`. Docker-база не поддерживается overlay.
+> Подробности, обновление и удаление — в [OVERLAY.md](OVERLAY.md).
+> Новогоднее оформление вынесено в
+> [отдельный репозиторий](https://github.com/RoBiN19666/onlyoffice-workspace-holiday).
+
 # ONLYOFFICE Workspace - OneClickInstall
 
 A simple self-hosted installer for **ONLYOFFICE Workspace** using Docker or Linux packages.
