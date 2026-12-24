@@ -112,7 +112,16 @@ if [ "$UPDATE" = "true" ] && [ "$COMMUNITY_SERVER_INSTALLED" = "true" ]; then
 	CURRENT_VERSION=$(dpkg-query -W -f='${Version}' "${package_sysname}-communityserver")
 	AVAILABLE_VERSION=$(apt-cache show "${package_sysname}-communityserver" | awk '/Version:/{print $2}' | sort -V | tail -n 1)
 
-	apt-get -o DPkg::Lock::Timeout=60 install -o DPkg::options::="--force-confnew" -y --only-upgrade ${package_sysname}-communityserver elasticsearch=7.16.3
+	if [ -f "$ELASTICSEARCH_DEB" ]; then
+		apt-get -o DPkg::Lock::Timeout=60 install -o DPkg::options::="--force-confnew" -y --only-upgrade ${package_sysname}-communityserver
+		ES_INSTALLED_VERSION="$(dpkg-query -W -f='${Version}' elasticsearch 2>/dev/null || true)"
+		if [ "$ES_INSTALLED_VERSION" != "$ELASTICSEARCH_VERSION" ]; then
+			echo "${ELASTICSEARCH_SHA256}  ${ELASTICSEARCH_DEB}" | sha256sum -c -
+			DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=60 install -yq "$ELASTICSEARCH_DEB"
+		fi
+	else
+		apt-get -o DPkg::Lock::Timeout=60 install -o DPkg::options::="--force-confnew" -y --only-upgrade ${package_sysname}-communityserver elasticsearch=7.16.3
+	fi
 	
 	if [[ "$CURRENT_VERSION" = "$AVAILABLE_VERSION" ]] && [[ "$CURRENT_MYSQL_VERSION" != "$AVAILABLE_MYSQL_VERSION" ]]; then
 		DEBIAN_FRONTEND=noninteractive dpkg-reconfigure ${package_sysname}-communityserver

@@ -1,0 +1,53 @@
+name: Publish Elasticsearch bundle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download official Elasticsearch 7.16.3 package
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset="elasticsearch-7.16.3-amd64.deb"
+          urls=(
+            "https://artifacts.elastic.co/downloads/elasticsearch/${asset}"
+            "https://mirrors.aliyun.com/elasticstack/7.x/apt/pool/main/e/elasticsearch/${asset}"
+            "https://mirrors.cloud.tencent.com/elasticstack/7.x/apt/pool/main/e/elasticsearch/${asset}"
+          )
+          for url in "${urls[@]}"; do
+            echo "Trying ${url}"
+            if curl -fL --retry 3 --retry-delay 5 -A "Mozilla/5.0" -o "${asset}.part" "${url}"; then
+              mv "${asset}.part" "${asset}"
+              break
+            fi
+            rm -f "${asset}.part"
+          done
+          test -f "${asset}"
+          echo "03992d97930b734155981076b3cd250c22742f3876f5f135f374940d1cb3ae2e  ${asset}" | sha256sum -c -
+
+      - name: Publish GitHub Release asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: elasticsearch-7.16.3
+        run: |
+          set -euo pipefail
+          asset="elasticsearch-7.16.3-amd64.deb"
+          printf '%s  %s\n' \
+            "03992d97930b734155981076b3cd250c22742f3876f5f135f374940d1cb3ae2e" \
+            "${asset}" > "${asset}.sha256"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${asset}" "${asset}.sha256" --clobber
+          else
+            gh release create "${TAG}" "${asset}" "${asset}.sha256" \
+              --title "Offline Elasticsearch 7.16.3 for ONLYOFFICE Workspace" \
+              --notes-file bundles/ELASTICSEARCH-LICENSE.md
+          fi

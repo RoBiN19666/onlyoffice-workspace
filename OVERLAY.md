@@ -57,15 +57,60 @@ sudo bash install-overlay.sh
 
 ### Если Workspace ещё не установлен
 
-Используйте официальный установщик из этого репозитория и выберите нативную
-установку пакетами (`N`), а не Docker:
+Используйте официальный установщик из этого репозитория с локальными
+скриптами и выберите нативную установку пакетами (`N`), а не Docker:
 
 ```bash
-sudo bash workspace-install.sh
+sudo bash workspace-install.sh --localscripts true
 sudo bash install-overlay.sh
 ```
 
+Перед этим скачайте офлайн-пакет Elasticsearch:
+
+```bash
+sudo bash scripts/fetch-elasticsearch.sh
+```
+
+Или выполните всё одной командой (скрипт сам скачает Elasticsearch, вызовет
+установщик, а затем применит overlay):
+
+```bash
+sudo bash install-workspace-offline.sh
+```
+
 После установки откройте портал и обновите страницу с `Ctrl+F5`.
+
+## Офлайн Elasticsearch 7.16.3
+
+Официальный установщик ONLYOFFICE ставит Elasticsearch 7.16.3 из
+`artifacts.elastic.co`. В этом форке пакет вынесен в GitHub Release:
+
+```
+https://github.com/RoBiN19666/onlyoffice-workspace/releases/download/elasticsearch-7.16.3/elasticsearch-7.16.3-amd64.deb
+```
+
+`scripts/fetch-elasticsearch.sh` скачивает его в
+`bundles/elasticsearch-7.16.3-amd64.deb` и проверяет SHA-256
+`03992d97930b734155981076b3cd250c22742f3876f5f135f374940d1cb3ae2e`.
+Если пакет уже лежит по этому пути (например, скачан через VPN), скрипт
+проверит и переиспользует его.
+
+При установке с `--localscripts true` базовый `install-Debian.sh` также
+пытается скачать этот bundle автоматически, если Elasticsearch ещё не
+установлен. Явный вызов `scripts/fetch-elasticsearch.sh` нужен, если вы
+хотите подготовить пакет заранее или проверить загрузку отдельно.
+
+Патчи базового установщика:
+
+- `install-Debian/install-preq.sh` не добавляет Elastic APT-репозиторий и
+  ставит локальный `.deb`, если он есть;
+- `install-Debian/install-app.sh` при обновлении не требует
+  `elasticsearch=7.16.3` из внешнего репозитория, если локальный пакет
+  подготовлен.
+
+Для ONLYOFFICE используется именно Elasticsearch 7.16.3; Logstash и Kibana
+в базовый Workspace не входят и в этот overlay не добавляются. Пакет
+предназначен для Debian/Ubuntu (`.deb`); RPM-вариант не включён.
 
 ## Другие команды
 

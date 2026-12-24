@@ -8,6 +8,10 @@
 > Workspace, установленный нативно пакетами (`N` в установщике), затем
 > `sudo bash install-overlay.sh`. Docker-база не поддерживается overlay.
 > Подробности, обновление и удаление — в [OVERLAY.md](OVERLAY.md).
+> Elasticsearch 7.16.3 для базовой установки добавлен как офлайн-пакет в
+> GitHub Release; `scripts/fetch-elasticsearch.sh` скачивает его без VPN.
+> Установка с нуля одной командой (выбрать `N` — пакеты):
+> `sudo bash install-workspace-offline.sh`.
 > Новогоднее оформление вынесено в
 > [отдельный репозиторий](https://github.com/RoBiN19666/onlyoffice-workspace-holiday).
 

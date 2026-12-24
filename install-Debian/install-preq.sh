@@ -35,8 +35,8 @@ elif dpkg -l | grep -q packages-microsoft-prod; then
     apt-get -o DPkg::Lock::Timeout=60 purge -y packages-microsoft-prod
 fi
 
-# add elasticsearch repo
-if [ -z "$ELASTICSEARCH_REPOSITORY" ]; then
+# add elasticsearch repo unless the offline bundle is already present
+if [ -z "$ELASTICSEARCH_REPOSITORY" ] && [ ! -f "$ELASTICSEARCH_DEB" ]; then
 	curl -fsSL https://artifacts.elastic.co/GPG-KEY-elasticsearch | gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/elastic-7.x.gpg --import
 	chmod 644 /usr/share/keyrings/elastic-7.x.gpg
 	echo "deb [signed-by=/usr/share/keyrings/elastic-7.x.gpg] https://artifacts.elastic.co/packages/7.x/apt stable main" | tee /etc/apt/sources.list.d/elastic-7.x.list
@@ -172,7 +172,13 @@ if [ -e /etc/redis/redis.conf ]; then
 fi
 	
 if ! dpkg -l | grep -q "elasticsearch"; then
-	apt-get -o DPkg::Lock::Timeout=60 install -yq elasticsearch=7.16.3
+	if [ -f "$ELASTICSEARCH_DEB" ]; then
+		echo "Installing Elasticsearch ${ELASTICSEARCH_VERSION} from local bundle"
+		echo "${ELASTICSEARCH_SHA256}  ${ELASTICSEARCH_DEB}" | sha256sum -c -
+		DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=60 install -yq "$ELASTICSEARCH_DEB"
+	else
+		apt-get -o DPkg::Lock::Timeout=60 install -yq elasticsearch=7.16.3
+	fi
 fi
 
 hold_package_version
