@@ -40,6 +40,8 @@ if [ -z "$ELASTICSEARCH_REPOSITORY" ] && [ ! -f "$ELASTICSEARCH_DEB" ]; then
 	curl -fsSL https://artifacts.elastic.co/GPG-KEY-elasticsearch | gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/elastic-7.x.gpg --import
 	chmod 644 /usr/share/keyrings/elastic-7.x.gpg
 	echo "deb [signed-by=/usr/share/keyrings/elastic-7.x.gpg] https://artifacts.elastic.co/packages/7.x/apt stable main" | tee /etc/apt/sources.list.d/elastic-7.x.list
+elif [ -z "$ELASTICSEARCH_REPOSITORY" ] && [ -f "$ELASTICSEARCH_DEB" ]; then
+	rm -f /etc/apt/sources.list.d/elastic-7.x.list
 fi
 
 # add nodejs repo

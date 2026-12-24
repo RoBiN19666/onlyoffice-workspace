@@ -28,6 +28,13 @@ if ! dpkg -l | grep -q "elasticsearch" &&
 	bash "$SCRIPT_DIR/scripts/fetch-elasticsearch.sh" || true
 fi
 
+# If a local bundle is available, keep apt from reaching artifacts.elastic.co
+# during this installation (the old repository may still be present from a
+# previous online install).
+if [ -f "$ELASTICSEARCH_DEB" ]; then
+	rm -f /etc/apt/sources.list.d/elastic-7.x.list
+fi
+
 require_value() {
 	[ -n "${2-}" ] || { echo "Error: Missing value for ${1}" >&2; exit 1; }
 }
