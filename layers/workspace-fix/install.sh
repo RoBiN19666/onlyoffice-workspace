@@ -46,6 +46,7 @@ rm -f "$OPT_DIR/localized.xsl" "$WEB_DIR/xslt-shim.js"
 install -m 644 "$(dirname "$0")/service.py" "$OPT_DIR/service.py"
 install -m 644 "$(dirname "$0")/unload-shim.js" "$WEB_DIR/unload-shim.js"
 install -m 644 "$(dirname "$0")/shortlink-shim.js" "$WEB_DIR/shortlink-shim.js"
+install -m 644 "$(dirname "$0")/theme-shim.js" "$WEB_DIR/theme-shim.js"
 
 # A UTF-8 BOM (Windows editors add one) makes nginx reject the config and can
 # confuse other parsers, so drop it from everything we install.

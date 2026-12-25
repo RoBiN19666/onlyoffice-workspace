@@ -1,4 +1,4 @@
-# onlyoffice-workspace-fix: unload и короткие ссылки (ONLYOFFICE 12.9.1+)
+# onlyoffice-workspace-fix: unload, короткие ссылки и тема (ONLYOFFICE 12.9.1+)
 
 Этот слой раньше содержал XSLTProcessor-полифилл для ONLYOFFICE 12.9.0.
 В 12.9.1 ONLYOFFICE исправил XSLT у себя (`templatemanager.js` использует
@@ -6,11 +6,12 @@
 XSLT-части больше нет. Для 12.9.0 используйте отдельный
 [onlyoffice-workspace-fix](https://github.com/RoBiN19666/onlyoffice-workspace-fix).
 
-Здесь остались две вещи:
+Здесь остались три вещи:
 
 - **unload-шим** — Chromium запретил событие `unload`;
 - **short-link-шим** — «Сократить ссылку» в окне доступа одноразовое, и без
-  этого слоя после закрытия окна снова показывается длинная ссылка.
+  этого слоя после закрытия окна снова показывается длинная ссылка;
+- **theme-шим** — запоминает системную тему между перезапусками браузера.
 
 Имя каталога `layers/workspace-fix`, путь `/opt/xslt-service`,
 `/var/www/onlyoffice/xslt-polyfill` и unit `xslt-transform` сохранены
@@ -29,7 +30,7 @@ sudo ./install.sh
    останавливается с подсказкой);
 2. ставит short-link-сервис (без `lxml`), читает строку подключения портала
    в `/opt/xslt-service/db.json` (права 640 `root:www-data`);
-3. ставит `unload-shim.js` и `shortlink-shim.js` в
+3. ставит `unload-shim.js`, `shortlink-shim.js` и `theme-shim.js` в
    `/var/www/onlyoffice/xslt-polyfill/`;
 4. удаляет оставшиеся от 12.9.0 `*.xsl` и `xslt-shim.js`;
 5. добавляет nginx-include с `/xslt-polyfill/short-link` и вставкой шимов в
@@ -83,6 +84,21 @@ Chromium отключил событие `unload`; портал всё ещё в
   `window.onunload = null`;
 - не вызывает обработчики при уходе страницы в bfcache (`event.persisted`).
 
+## Что делает theme-шим
+
+Портал умеет следовать системной теме (`prefers-color-scheme`), но результат
+пишет в session-cookie `mode_theme_key`. После перезапуска браузера сервер
+снова отдаёт светлую тему, пока страница не выставит cookie и не
+перезагрузится.
+
+`theme-shim.js` перехватывает запись этого cookie и продлевает её на год,
+а итоговый режим дублирует в `localStorage` под ключом `onlyoffice_mode_theme`
+(`light`/`dark`). Ручной выбор Light/Dark/System в профиле портала не меняется:
+его, как и раньше, хранит сам ONLYOFFICE.
+
+Проверка: включи тёмную тему в системе, один раз открой портал, затем закрой и
+снова открой браузер — первая страница должна сразу быть тёмной.
+
 ## Проверка
 
 ```bash
@@ -90,6 +106,7 @@ curl -s http://127.0.0.1:5099/health                          # ok
 curl -s "http://127.0.0.1:5099/short-link?url=<длинный URL>"  # короткая ссылка или 204
 systemctl status xslt-transform --no-pager
 curl -sI http://<ваш-портал>/xslt-polyfill/unload-shim.js     # 200
+curl -sI http://<ваш-портал>/xslt-polyfill/theme-shim.js      # 200
 ```
 
 На 12.9.1+ файл `/var/www/onlyoffice/xslt-polyfill/xslt-shim.js` должен
@@ -141,6 +158,8 @@ sudo bash uninstall-overlay.sh
   `/opt/xslt-service/db.json`.
 - `sub_filter` вставляет шимы во все HTML-страницы этого vhost; если на том же
   vhost появится другое приложение, оно тоже получит скрипты.
+- `theme-shim.js` только продлевает first-party cookie `mode_theme_key` и
+  пишет `onlyoffice_mode_theme` в `localStorage`; сетевых запросов он не делает.
 
 ## Лицензия
 

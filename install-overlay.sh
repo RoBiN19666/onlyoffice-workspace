@@ -66,6 +66,7 @@ if [ "$MODE" = "all" ] || [ "$MODE" = "fix" ]; then
     SHIM="/var/www/onlyoffice/xslt-polyfill/shortlink-shim.js"
     [ -f "$SHIM" ] || die "$SHIM is missing"
     grep -q 'doc|share' "$SHIM" || die "installed shortlink-shim.js is stale (no doc/share support); check layers/workspace-fix/install.sh"
+    [ -s /var/www/onlyoffice/xslt-polyfill/theme-shim.js ] || die "theme-shim.js was not installed"
     [ -s /opt/xslt-service/service.py ] || die "short-link service was not installed"
 fi
 if [ "$MODE" = "all" ] || [ "$MODE" = "mobile" ]; then

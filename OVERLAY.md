@@ -1,4 +1,4 @@
-# Overlay: мобильная адаптация и исправления ONLYOFFICE Workspace 12.9.1+
+# Overlay: мобильная адаптация, тема и исправления ONLYOFFICE Workspace 12.9.1+
 
 Этот репозиторий — форк официального установщика
 [ONLYOFFICE OneClickInstall-Workspace](https://github.com/ONLYOFFICE/OneClickInstall-Workspace).
@@ -40,7 +40,7 @@ off-canvas-правила применяются только к `html.oom-mobil
 
 Слой описан в [`layers/portal-mobile/README.md`](layers/portal-mobile/README.md).
 
-### `layers/workspace-fix` — unload и короткие ссылки
+### `layers/workspace-fix` — unload, короткие ссылки и тема
 
 Историческое имя слоя и путей (`/opt/xslt-service`,
 `/var/www/onlyoffice/xslt-polyfill`, unit `xslt-transform`) сохранено, чтобы
@@ -51,6 +51,9 @@ off-canvas-правила применяются только к `html.oom-mobil
 - помнит короткие share-ссылки **файлов и папок**: сервис читает
   `short_links`, а браузерный шим подменяет длинные ссылки в JSON-ответах
   портала на `/sh/...`;
+- фиксирует системную тему между перезапусками браузера: продлевает
+  `mode_theme_key` cookie и дублирует итоговый режим в
+  `localStorage.onlyoffice_mode_theme`;
 - `/xslt-polyfill/transform` не устанавливается, `xslt-shim.js` удаляется.
 
 Слой описан в [`layers/workspace-fix/README.md`](layers/workspace-fix/README.md).
@@ -155,6 +158,7 @@ sudo bash install-overlay.sh
 
 ```bash
 grep -q 'doc|share' /var/www/onlyoffice/xslt-polyfill/shortlink-shim.js && echo "shortlink shim: OK"
+test -s /var/www/onlyoffice/xslt-polyfill/theme-shim.js && echo "theme shim: OK"
 test -s /var/www/onlyoffice/portal-mobile/portal-mobile.css && echo "mobile CSS: OK"
 systemctl status xslt-transform --no-pager
 curl -s 'http://127.0.0.1:5099/health'       # ok
@@ -180,6 +184,8 @@ curl -s 'http://127.0.0.1:5099/health'       # ok
   в `/opt/xslt-service/db.json`.
 - Анонимного `/transform` здесь нет; `/short-link` отвечает только по
   известному длинному адресу.
+- `theme-shim.js` только продлевает first-party cookie `mode_theme_key` и
+  пишет `onlyoffice_mode_theme` в `localStorage`; сетевых запросов не делает.
 
 ## Лицензии
 
