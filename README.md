@@ -3,10 +3,12 @@
 [![Docker Image Version](https://img.shields.io/docker/v/onlyoffice/communityserver?sort=semver&logo=docker)](https://hub.docker.com/r/onlyoffice/communityserver/tags)
 [![GitHub Stars](https://img.shields.io/github/stars/ONLYOFFICE/OneClickInstall-Workspace?style=flat&logo=github)](https://github.com/ONLYOFFICE/OneClickInstall-Workspace/stargazers)
 
-> **Overlay-форк.** Поверх официального установщика добавлены мобильная
-> адаптация и исправления XSLT/unload/short-link. Установка: базовый
-> Workspace, установленный нативно пакетами (`N` в установщике), затем
-> `sudo bash install-overlay.sh`. Docker-база не поддерживается overlay.
+> **Overlay-форк (ONLYOFFICE 12.9.1+).** Поверх официального установщика добавлены
+> мобильная адаптация и исправления unload/short-link. XSLT-полифилл для 12.9.0
+> вынесен в отдельный [onlyoffice-workspace-fix](https://github.com/RoBiN19666/onlyoffice-workspace-fix):
+> в 12.9.1 ONLYOFFICE исправил XSLT сам, поэтому в этот overlay он не входит.
+> Установка: базовый Workspace, установленный нативно пакетами (`N` в установщике),
+> затем `sudo bash install-overlay.sh`. Docker-база не поддерживается overlay.
 > Подробности, обновление и удаление — в [OVERLAY.md](OVERLAY.md).
 > Elasticsearch 7.16.3 для базовой установки добавлен как офлайн-пакет в
 > GitHub Release; `scripts/fetch-elasticsearch.sh` скачивает его без VPN.

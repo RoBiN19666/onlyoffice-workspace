@@ -117,7 +117,7 @@ if [ "$UPDATE" = "true" ] && [ "$COMMUNITY_SERVER_INSTALLED" = "true" ]; then
 		ES_INSTALLED_VERSION="$(dpkg-query -W -f='${Version}' elasticsearch 2>/dev/null || true)"
 		if [ "$ES_INSTALLED_VERSION" != "$ELASTICSEARCH_VERSION" ]; then
 			echo "${ELASTICSEARCH_SHA256}  ${ELASTICSEARCH_DEB}" | sha256sum -c -
-			DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=60 install -yq "$ELASTICSEARCH_DEB"
+			DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=60 install -yq --allow-downgrades "$ELASTICSEARCH_DEB"
 		fi
 	else
 		apt-get -o DPkg::Lock::Timeout=60 install -o DPkg::options::="--force-confnew" -y --only-upgrade ${package_sysname}-communityserver elasticsearch=7.16.3

@@ -1,14 +1,22 @@
-# Overlay: мобильная адаптация и исправления ONLYOFFICE Workspace
+# Overlay: мобильная адаптация и исправления ONLYOFFICE Workspace 12.9.1+
 
 Этот репозиторий — форк официального установщика
 [ONLYOFFICE OneClickInstall-Workspace](https://github.com/ONLYOFFICE/OneClickInstall-Workspace).
 Сам установщик и установленный на его основе Workspace остаются базой; сверху
-добавлены два слоя, которые применяются командой `install-overlay.sh`.
+добавлены слои, которые применяются командой `install-overlay.sh`.
 
-Overlay рассчитан на **нативную установку `.deb`/`.rpm` на этом же сервере**
-(вариант `N` в официальном установщике, файлы в `/var/www/onlyoffice` и nginx
-на хосте). Docker-установка этим overlay не поддерживается: файлы внутри
-контейнера нужно менять отдельно. Проверено на ONLYOFFICE Workspace 12.9.0.710.
+Overlay рассчитан на **нативную установку `.deb` на Debian/Ubuntu** (вариант `N`
+в официальном установщике, файлы в `/var/www/onlyoffice` и nginx на хосте).
+Docker-установка не поддерживается: файлы внутри контейнера нужно менять
+отдельно. RPM-вариант в overlay не входит.
+
+**Целевая версия — ONLYOFFICE 12.9.1+.** В 12.9.1 ONLYOFFICE исправил
+`XSLTProcessor` у себя: список файлов строится через `XPathEvaluator`, и
+серверный XSLT-полифилл больше не нужен. Для 12.9.0 (включая 12.9.0.710)
+используйте отдельный
+[onlyoffice-workspace-fix](https://github.com/RoBiN19666/onlyoffice-workspace-fix)
+вместе с mobile-слоем; `install-overlay.sh` этого репозитория на 12.9.0
+останавливается с подсказкой.
 
 ## Что входит
 
@@ -26,17 +34,24 @@ CSS и JS подключаются через nginx как отдельный с
 - общие механики: off-canvas-меню, верхняя панель, фильтры, окна доступа,
   нижние листы действий, история версий.
 
+Если `portal-mobile.js` не загрузился, CSS оставляет боковую панель видимой:
+off-canvas-правила применяются только к `html.oom-mobile`, который добавляет
+скрипт.
+
 Слой описан в [`layers/portal-mobile/README.md`](layers/portal-mobile/README.md).
 
-### `layers/workspace-fix` — XSLT, unload и короткие ссылки
+### `layers/workspace-fix` — unload и короткие ссылки
 
-- поднимает локальный сервис на `libxslt` и возвращает в браузер
-  `XSLTProcessor`, чтобы список файлов снова рисовался после удаления XSLT
-  из Chromium;
-- перенаправляет `unload` на `pagehide`;
+Историческое имя слоя и путей (`/opt/xslt-service`,
+`/var/www/onlyoffice/xslt-polyfill`, unit `xslt-transform`) сохранено, чтобы
+12.9.0-overlay можно было заменить на месте. XSLT-части здесь больше нет:
+
+- перенаправляет `unload` на `pagehide` (включая `window.onunload`, который
+  Files ставит из родительского окна);
 - помнит короткие share-ссылки **файлов и папок**: сервис читает
   `short_links`, а браузерный шим подменяет длинные ссылки в JSON-ответах
-  портала на `/sh/...`.
+  портала на `/sh/...`;
+- `/xslt-polyfill/transform` не устанавливается, `xslt-shim.js` удаляется.
 
 Слой описан в [`layers/workspace-fix/README.md`](layers/workspace-fix/README.md).
 
@@ -52,8 +67,9 @@ cd /opt/onlyoffice-workspace
 sudo bash install-overlay.sh
 ```
 
-Скрипт проверит, что база установлена, применит оба слоя, перезагрузит nginx и
-проверит, что установленный `shortlink-shim.js` содержит поддержку `doc`/`share`.
+Скрипт проверит версию Files-модуля (на 12.9.0 откажется), применит оба слоя,
+перезагрузит nginx и проверит, что установленный `shortlink-shim.js` содержит
+поддержку `doc`/`share`.
 
 ### Если Workspace ещё не установлен
 
@@ -79,6 +95,13 @@ sudo bash install-workspace-offline.sh
 ```
 
 После установки откройте портал и обновите страницу с `Ctrl+F5`.
+
+### Переход с overlay для 12.9.0
+
+1. Обновите ONLYOFFICE до 12.9.1+ (это отдельное окно простоя).
+2. Запустите `sudo bash install-overlay.sh` из этого репозитория. Он заменит
+   nginx-include, сервис и шимы; старые `*.xsl` и `xslt-shim.js` удалит.
+3. При желании предварительно снимите старый overlay его `uninstall-overlay.sh`.
 
 ## Офлайн Elasticsearch 7.16.3
 
@@ -116,7 +139,7 @@ https://github.com/RoBiN19666/onlyoffice-workspace/releases/download/elasticsear
 
 ```bash
 sudo bash install-overlay.sh --only-mobile   # только мобильный слой
-sudo bash install-overlay.sh --only-fix      # только XSLT/unload/short-link
+sudo bash install-overlay.sh --only-fix      # только unload/short-link
 sudo bash uninstall-overlay.sh               # снять overlay, база остаётся
 ```
 
@@ -134,18 +157,29 @@ sudo bash install-overlay.sh
 grep -q 'doc|share' /var/www/onlyoffice/xslt-polyfill/shortlink-shim.js && echo "shortlink shim: OK"
 test -s /var/www/onlyoffice/portal-mobile/portal-mobile.css && echo "mobile CSS: OK"
 systemctl status xslt-transform --no-pager
-curl -sI http://127.0.0.1/xslt-polyfill/xslt-shim.js | head -n 1
-```
-
-Поддержку short-link для папок можно проверить по индексу:
-
-```bash
 curl -s 'http://127.0.0.1:5099/health'       # ok
 ```
+
+На 12.9.1+ файл `xslt-shim.js` в `/var/www/onlyoffice/xslt-polyfill/` должен
+отсутствовать, а location `/xslt-polyfill/transform` — не устанавливаться.
 
 В окне доступа к папке действие «Сократить ссылку» должно копировать короткий
 адрес, а после закрытия и повторного открытия окна короткая ссылка должна
 оставаться.
+
+## Безопасность
+
+- `/transform` в этом overlay отсутствует: серверный XSLT не нужен и не
+  поднимается.
+- Сервис слушает только `127.0.0.1`; наружу смотрит только точечный
+  `/xslt-polyfill/short-link`, который отвечает по известному длинному адресу
+  (с токеном доступа).
+- Сервис читает строку подключения портала и ходит в БД под тем же
+  пользователем (обычно `root`). Для production лучше завести отдельного
+  MySQL-пользователя с одним правом `SELECT` на `short_links` и прописать его
+  в `/opt/xslt-service/db.json`.
+- Анонимного `/transform` здесь нет; `/short-link` отвечает только по
+  известному длинному адресу.
 
 ## Лицензии
 

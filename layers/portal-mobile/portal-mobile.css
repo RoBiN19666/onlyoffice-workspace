@@ -427,6 +427,27 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  /* No-JS fallback: until portal-mobile.js adds oom-mobile, keep the existing
+     navigation usable. Without the class the off-canvas rules must not make
+     the side panel unreachable. */
+  html:not(.oom-mobile) #studioPageContent > nav#studio_sidePanel {
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    visibility: visible !important;
+    transform: none !important;
+    transition: none !important;
+    box-shadow: none !important;
+    z-index: auto !important;
+    overflow: visible !important;
+  }
+
   body[class^="dark-"] #studioPageContent > nav#studio_sidePanel,
   body[class*=" dark-"] #studioPageContent > nav#studio_sidePanel {
     background: #333333;

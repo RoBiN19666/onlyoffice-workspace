@@ -12,29 +12,6 @@ RES_PROPOSAL="You can now configure your portal using the Control Panel";
 RES_QUESTIONS="In case you have any questions contact us via http://support.onlyoffice.com or visit our forum at http://community.onlyoffice.com"
 MAKESWAP="true"
 
-# Elasticsearch 7.16.3 is required by ONLYOFFICE.  The fork can install it
-# from a local bundle (normally downloaded from the GitHub Release by
-# scripts/fetch-elasticsearch.sh) instead of fetching artifacts.elastic.co.
-ELASTICSEARCH_VERSION="7.16.3"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ELASTICSEARCH_DEB="${ELASTICSEARCH_DEB:-$SCRIPT_DIR/bundles/elasticsearch-${ELASTICSEARCH_VERSION}-amd64.deb}"
-ELASTICSEARCH_SHA256="${ELASTICSEARCH_SHA256:-03992d97930b734155981076b3cd250c22742f3876f5f135f374940d1cb3ae2e}"
-export ELASTICSEARCH_VERSION ELASTICSEARCH_DEB ELASTICSEARCH_SHA256
-
-if ! dpkg -l | grep -q "elasticsearch" &&
-   [ ! -f "$ELASTICSEARCH_DEB" ] &&
-   [ -f "$SCRIPT_DIR/scripts/fetch-elasticsearch.sh" ]; then
-	echo "==> downloading offline Elasticsearch ${ELASTICSEARCH_VERSION} bundle"
-	bash "$SCRIPT_DIR/scripts/fetch-elasticsearch.sh" || true
-fi
-
-# If a local bundle is available, keep apt from reaching artifacts.elastic.co
-# during this installation (the old repository may still be present from a
-# previous online install).
-if [ -f "$ELASTICSEARCH_DEB" ]; then
-	rm -f /etc/apt/sources.list.d/elastic-7.x.list
-fi
-
 require_value() {
 	[ -n "${2-}" ] || { echo "Error: Missing value for ${1}" >&2; exit 1; }
 }
@@ -155,6 +132,42 @@ validate_arguments_once() {
 # Without curl the shared script cannot be downloaded yet, so validation waits for its installation
 if [ "${LOCAL_SCRIPTS}" == "true" ] || command -v curl >/dev/null 2>&1; then
 	validate_arguments_once
+fi
+
+# Elasticsearch 7.16.3 is required by ONLYOFFICE.  The fork can install it
+# from a local bundle (normally downloaded from the GitHub Release by
+# scripts/fetch-elasticsearch.sh) instead of fetching artifacts.elastic.co.
+# Keep this after argument/host validation: --help and unsupported hosts must
+# not download anything or remove the APT source.
+ELASTICSEARCH_VERSION="7.16.3"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ELASTICSEARCH_DEB="${ELASTICSEARCH_DEB:-$SCRIPT_DIR/bundles/elasticsearch-${ELASTICSEARCH_VERSION}-amd64.deb}"
+ELASTICSEARCH_SHA256="${ELASTICSEARCH_SHA256:-03992d97930b734155981076b3cd250c22742f3876f5f135f374940d1cb3ae2e}"
+export ELASTICSEARCH_VERSION ELASTICSEARCH_DEB ELASTICSEARCH_SHA256
+
+verify_elasticsearch_bundle() {
+	printf '%s  %s\n' "$ELASTICSEARCH_SHA256" "$ELASTICSEARCH_DEB" | sha256sum -c - >/dev/null 2>&1
+}
+
+# A leftover bundle may be truncated after an interrupted download. Do not
+# treat mere file existence as a valid bundle: remove it, fetch again, and
+# only then remove the online APT source.
+if [ -f "$ELASTICSEARCH_DEB" ] && ! verify_elasticsearch_bundle; then
+	echo "warning: ignoring invalid Elasticsearch bundle: $ELASTICSEARCH_DEB" >&2
+	rm -f "$ELASTICSEARCH_DEB"
+fi
+
+if ! dpkg -l | grep -q "elasticsearch" &&
+   [ ! -f "$ELASTICSEARCH_DEB" ] &&
+   [ -f "$SCRIPT_DIR/scripts/fetch-elasticsearch.sh" ]; then
+	echo "==> downloading offline Elasticsearch ${ELASTICSEARCH_VERSION} bundle"
+	bash "$SCRIPT_DIR/scripts/fetch-elasticsearch.sh" || true
+fi
+
+if [ -f "$ELASTICSEARCH_DEB" ] && verify_elasticsearch_bundle; then
+	# Keep apt from reaching artifacts.elastic.co during this installation
+	# (the old repository may still be present from a previous online install).
+	rm -f /etc/apt/sources.list.d/elastic-7.x.list
 fi
 
 # Pause apt auto-updates to avoid dpkg lock contention.

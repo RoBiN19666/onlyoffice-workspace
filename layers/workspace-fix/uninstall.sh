@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Removes the XSLTProcessor polyfill and restores the portal to its original state.
+# Removes the short-link/unload layer and restores the portal to its original state.
 #
 set -euo pipefail
 
@@ -27,5 +27,4 @@ echo "==> removing files"
 rm -rf "$OPT_DIR" "$WEB_DIR" "$STATE_DIR"
 
 echo "Done. Portal is back to stock behaviour."
-echo "Browsers that still have native XSLT will work as before."
-echo "Chromium without XSLT will show the original error again."
+echo "The XSLT fix was never installed by this layer; ONLYOFFICE 12.9.1+ handles XSLT itself."
